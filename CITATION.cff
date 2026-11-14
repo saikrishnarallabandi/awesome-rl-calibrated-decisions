@@ -5,8 +5,8 @@ type: dataset
 authors:
   - family-names: Rallabandi
     given-names: Sai Krishna
-version: "0.1"
-date-released: "2026-10-21"
+version: "0.2"
+date-released: "2026-11-14"
 license: CC-BY-4.0
 repository-code: "https://github.com/saikrishnarallabandi/awesome-rl-calibrated-decisions"
 keywords:
