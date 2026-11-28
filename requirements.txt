@@ -1,0 +1,7 @@
+# Installed by run.sh stage 0, after torch (which stage 0 installs
+# separately so it can pick the CPU wheel; see conf/build.conf).
+transformers>=4.46
+datasets>=3.0
+huggingface-hub>=0.25
+scikit-learn>=1.4
+numpy>=1.26

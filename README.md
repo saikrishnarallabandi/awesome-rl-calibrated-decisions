@@ -225,7 +225,80 @@ Typed, non-generative decision models trained with RLCD.
 - [Jev and Typed Decision Models: An Empirical Survey](https://eurekaleo.github.io/awesome-jev-survey/paper/main.pdf) (2026, draft, not peer-reviewed).
 - Press and practitioner tests (not peer-reviewed): [InfoQ](https://www.infoq.com/news/2026/10/typesafe-ai-jev-released/), [TechCrunch](https://techcrunch.com/2026/09/18/a-new-kind-of-ai-model-from-a-chatgpt-inventor-is-thrilling-developers/), [Arize](https://arize.com/blog/typesafe-jev-llm-judge/), [TrueStandard](https://truestandard.ai/blog/jev-accuracy-tested), [tsukumo](https://tsukumo.ch/blog/jev-bounded-probability-benchmark). InfoQ cites an analysis of launch tweets reporting a median user-reported speedup of about 7× against the 193.6× headline.
 
+## Build your own decision model
+
+> Draft section for the README, to sit after Part 10. The recipe lives
+> in this repository: `run.sh`, `conf/`, `steps/`, `local/`, `utils/`.
+
+Most of this list is papers. This section is the runnable companion: a
+small recipe, in the style of a Kaldi speech recipe, that builds a
+working typed decision model end to end -- frozen backbone, minimal
+readout head, calibrated probabilities, and an abstention evaluation.
+
+```bash
+./run.sh            # stages 0-7; resumable, idempotent
+python local/decide.py \
+    --state "A dazzling, funny and altogether winning comedy." \
+    --question "Is the sentiment of this text positive?" \
+    --options "no,yes"
+```
+
+The model takes a state plus a typed question and returns a
+probability distribution over your options in a single forward pass --
+the Choice/Noul/Score interface of Part 10 -- instead of generating
+text. It trains on two recast benchmarks: SST-2 as binary `noul`
+questions and AG News as 4-way `choice` questions.
+
+### Stages
+
+| stage | what it does | output |
+|---|---|---|
+| 0 | sanity checks, venv, install dependencies | `venv/` |
+| 1 | build the typed dataset (fixed seed, capped sizes) | `data/*.jsonl` |
+| 2 | download the backbone (default Qwen3.5-0.8B) | `exp/build/backbone/` |
+| 3 | extract frozen-backbone features (mean-pooled) | `exp/build/features/` |
+| 4 | train the readout head (cosine by default) | `exp/build/head/` |
+| 5 | fit temperature scaling on dev | `exp/build/calibration.json` |
+| 6 | evaluate on test: accuracy, ECE, Brier, risk-coverage | `exp/build/results.md` |
+| 7 | write the model card; run the demo | `exp/build/MODEL_CARD.md` |
+
+Stages are controlled Kaldi-style (`./run.sh --stage 3` resumes at
+stage 3), each stage is skipped if its done-marker exists, all
+tunables live in `conf/build.conf`, and every stage logs to
+`exp/build/log/`.
+
+### Hardware
+
+CPU is fine for the default 0.8B backbone at the default data caps
+(stage 3 is the slow part; expect tens of minutes). A GPU speeds up
+stage 3 considerably. The documented upgrade in `conf/build.conf` is
+Qwen3.5-4B.
+
+### Design notes (why it is built this way)
+
+- **Minimal head, strong backbone.** The default head is a cosine
+  readout with a learned scale. In "Small Heads, Strong Decisions"
+  (Part 10), a 0.5M-parameter cosine head matched a 27M-parameter
+  schema head under one protocol, while a bigger backbone added real
+  points -- so the recipe spends its parameters on the backbone and
+  keeps the head almost free.
+- **Trained with a proper scoring rule.** The head's loss is
+  cross-entropy, i.e. the log scoring rule: the only way to minimize
+  expected loss is to report your true belief (Part 3). Calibration is
+  the training objective, not a post-hoc hope.
+- **Temperature scaling before anything fancier.** One parameter,
+  fitted on dev by minimizing NLL -- the simplest fix in the
+  calibration literature (Part 1) -- with ECE and Brier reported
+  before and after.
+- **Abstention is evaluated, not assumed.** Stage 6 reports a
+  risk-coverage table: accuracy at 100/90/80/70% coverage, answering
+  only the most confident items. A probability you can act on includes
+  knowing when not to act (Part 5).
+
 ## Updates
+
+- **2026-11-28 (v0.3):** added a Kaldi-style  recipe (stages 0-7) that builds a small calibrated decision model end to end: frozen Qwen3.5-0.8B backbone, minimal cosine readout head trained with a proper scoring rule, temperature scaling, and a risk-coverage abstention evaluation, plus a  demo CLI. See "Build your own decision model" above.
+
 
 - **2026-11-14 (v0.2):** added 30 papers posted to arXiv between Oct 21 and Nov 12, 2026 (79 → 109). New entries land in all 10 parts; most growth is in Part 10, where roughly 100 new Jev / System One preprints appeared in three weeks, so only the studies most relevant to calibration, abstention and decision reliability were added. All new entries are preprints; venue claims made only in arXiv comments are marked unverified.
 - **2026-10-21 (v0.1):** initial release, 79 papers in 10 parts.
@@ -244,7 +317,7 @@ If this list is useful in your work, please cite it:
   title        = {Awesome RL for Calibrated Decisions: A Curated Reading List},
   year         = {2026},
   howpublished = {\url{https://github.com/saikrishnarallabandi/awesome-rl-calibrated-decisions}},
-  note         = {Version 0.2}
+  note         = {Version 0.3}
 }
 ```
 
