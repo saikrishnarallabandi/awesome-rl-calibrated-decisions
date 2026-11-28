@@ -9,7 +9,7 @@
 # proper scoring rule (cross-entropy = log score) so the model's stated
 # probabilities are trained to be honest, then temperature-scales them on
 # dev and evaluates abstention (risk-coverage) on test. See
-# README.recipe.md for the design notes.
+# the README section Build your own decision model, for the design notes.
 #
 # Every stage writes a done-marker under exp/build/.done/ and is skipped
 # on re-runs; delete the marker to force a stage to redo its work.
